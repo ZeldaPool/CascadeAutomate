@@ -1,0 +1,118 @@
+<link rel="stylesheet" type="text/css" href="/_dev/social-feed/feed.css" />
+<script type="text/javascript" src="/_dev/social-feed/feed.js"></script>
+
+<section class="social-feed-section py-5">
+    <div class="container">
+        ## Header Section
+        <div class="row align-items-center mb-4">
+            <div class="col-md-6">
+                <h2 class="feed-title my-0">STAY CONNECTED</h2>
+            </div>
+            <div class="col-md-6 text-md-end text-center mt-3 mt-md-0">
+                <a href="https://www.wcmo.edu/marketing/social-media.html" class="btn btn-social-media">
+                    <i class="fas fa-share-alt me-2"></i>
+                    All Social Media
+                </a>
+            </div>
+        </div>
+        
+        ## Pull JSON Feed
+        #set ($socialFeed = $_JsonTool.fetch("https://www.wcmo.edu/_automation-data/_facebook-home-feed/data/feed.json"))
+        
+        #if ($socialFeed && $socialFeed.size() > 0)
+            ## Posts Container
+            <div class="posts-scroll-wrapper">
+                <div class="posts-scroll-container" id="postsContainer">
+                    <div class="posts-grid">
+                        #foreach ($post in $socialFeed)
+                            #if ($velocityCount <= 24)
+                                <div class="post-item">
+                                    <div class="social-post-card h-100">
+                                        ## Post Image
+                                        #if ($post.image_path && $post.image_path != "")
+                                            <div class="post-image-container">
+                                                <img data-src="https://www.wcmo.edu/_automation-data/_facebook-home-feed/data/$post.image_path"
+                                                     alt="Social media post image"
+                                                     class="post-image lazy-load"/>
+                                                <div class="image-placeholder">
+                                                    <i class="fas fa-image"></i>
+                                                </div>
+                                                <div class="post-overlay">
+                                                    <i class="fab fa-facebook-f social-icon"></i>
+                                                </div>
+                                            </div>
+                                        #end
+                                        
+                                        ## Post Content
+                                        <div class="post-content">
+                                            <div class="post-message">
+                                                #set ($message = $post.message)
+                                                #if ($message.length() > 100)
+                                                    #set ($truncatedMessage = $message.substring(0, 100) + "...")
+                                                    <p class="mb-3">$truncatedMessage</p>
+                                                #else
+                                                    <p class="mb-3">$message</p>
+                                                #end
+                                            </div>
+                                            
+                                            <div class="post-footer">
+                                                <div class="post-date">
+                                                    #set ($dateStr = $post.created_time)
+                                                    #set ($formattedDate = $dateStr.substring(0, 10))
+                                                    <small class="text-muted">
+                                                        <i class="far fa-calendar-alt me-1"></i>
+                                                        $formattedDate
+                                                    </small>
+                                                </div>
+                                                
+                                                #if ($post.permalink_url && $post.permalink_url != "")
+                                                    <a href="$post.permalink_url"
+                                                       target="_blank"
+                                                       rel="noopener noreferrer"
+                                                       class="btn btn-sm read-more-btn">
+                                                        View <i class="fas fa-external-link-alt ms-1"></i>
+                                                    </a>
+                                                #end
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            #end
+                        #end
+                    </div>
+                </div>
+                
+                ## Scroll Indicator
+                <div class="scroll-indicator" id="scrollIndicator">
+                    <i class="fas fa-chevron-down"></i>
+                    <span>Scroll for more</span>
+                </div>
+            </div>
+            
+            ## View More Button
+            <div class="row mt-4">
+                <div class="col-12 text-center">
+                    <a href="https://www.facebook.com/WestminsterCollegeMO" 
+                       target="_blank" 
+                       rel="noopener noreferrer" 
+                       class="btn btn-facebook-bottom btn-lg">
+                        <i class="fab fa-facebook-f me-2"></i>
+                        View More on Facebook
+                        <i class="fas fa-external-link-alt ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        #else
+            ## Fallback content
+            <div class="row">
+                <div class="col-12 text-center">
+                    <div class="no-posts-message">
+                        <i class="fas fa-share-alt fa-3x mb-3"></i>
+                        <h4 class="text-light">No posts available at the moment</h4>
+                        <p class="text-light opacity-75">Check back later for updates!</p>
+                    </div>
+                </div>
+            </div>
+        #end
+    </div>
+</section>

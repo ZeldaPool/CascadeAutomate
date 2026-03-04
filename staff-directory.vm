@@ -1,0 +1,383 @@
+## Crawling the XML Tree
+#set ($members = $_XPathTool.selectNodes($contentRoot, "/staff/member"))
+
+## Image 
+#set ($imageBaseUrl = "https://www.wcmo.edu/_staff-directory")
+#set ($placeholderImageUrl = "${imageBaseUrl}/staff-data/images/wcmo-placeholder.jpg")
+
+## Main Wrapper for the content
+<div id="faculty-directory-container" class="container faculty-staff-directory" role="region" aria-label="Faculty and Staff Directory">
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-6 col-12 text-center text-md-start">
+            <h1 class="h2 mb-0">Faculty and Staff Directory</h1>
+        </div>
+        <div class="col-md-6 col-12 text-center text-md-end mt-3 mt-md-0">
+            <a href="/fac-staff/resources.html" class="btn btn-primary w-100 w-md-auto">Fac/Staff Resources</a>
+        </div>
+    </div>
+
+    ## Searchbox and Filter
+    <div class="row mb-4">
+        <div class="col-md-8 mb-3 mb-md-0">
+            <label for="directory-search" class="visually-hidden">Search by name or position</label>
+            <input type="text" id="directory-search" class="form-control" placeholder="Search by name, position..." aria-label="Search staff directory" />
+        </div>
+        <div class="col-md-4">
+            <label for="department-filter" class="visually-hidden">Filter by department</label>
+            <select id="department-filter" class="form-select" aria-label="Filter staff by department">
+                <option value="all">All Departments</option>
+            </select>
+        </div>
+    </div>
+
+    ## Looping and generating the HTML for each person found in the XML data
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4" id="directory-grid" role="grid" aria-live="polite" aria-atomic="true">
+        #foreach ($member in $members)
+            #set ($imagePath = $member.getChild("picture").text)
+            #set ($finalImageUrl = $placeholderImageUrl)
+
+            #if ($imagePath && $imagePath.trim() != '')
+                #set ($finalImageUrl = "${imageBaseUrl}${imagePath}")
+            #end
+
+            ## Not just printing the text on screen - Instead injecting data into data attributes - For better user experience
+            <div class="col staff-member" role="gridcell"
+                 data-department="$!member.getChild('department').text.toLowerCase()"
+                 data-name="$!member.getChild('name').text.toLowerCase()"
+                 data-position="$!member.getChild('position').text.toLowerCase()">
+                <div class="card h-100 shadow-sm">
+                    <img data-src="$!finalImageUrl" alt="Portrait of $!member.getChild('name').text" class="card-img-top staff-image" loading="lazy" />
+                    <div class="card-body">
+                        <h3 class="card-title h5">$!member.getChild("name").text</h3>
+                        #if($member.getChild("position").text && $member.getChild("position").text.trim() != '')<p class="card-text"><strong>Position:</strong> $!member.getChild("position").text</p>#end
+                        #if($member.getChild("department").text && $member.getChild("department").text.trim() != '')<p class="card-text"><strong>Department:</strong> $!member.getChild("department").text</p>#end
+                        #if($member.getChild("email").text && $member.getChild("email").text.trim() != '')<p class="card-text"><strong>Email:</strong> <a href="mailto:$!member.getChild('email').text">$!member.getChild("email").text</a></p>#end
+                        #if($member.getChild("phone").text && $member.getChild("phone").text.trim() != '')<p class="card-text"><strong>Phone:</strong> <a href="tel:$!member.getChild('phone').text">$!member.getChild("phone").text</a></p>#end
+                    </div>
+                </div>
+            </div>
+        #end
+    </div>
+
+    <div id="no-results" class="alert alert-warning mt-4" role="alert" style="display: none;">
+        No faculty or staff members match your search criteria.
+    </div>
+
+    <nav class="pagination-container d-flex justify-content-center mt-4" aria-label="Staff directory pagination">
+        <ul class="pagination" id="pagination"></ul>
+    </nav>
+</div>
+
+## Styling - Can be optimized further with our global styles
+<style>
+    :root {
+        --primary-color: #003767;
+        --secondary-color: #79bde8;
+        --light-gray: #f8f9fa;
+        --medium-gray: #dee2e6;
+        --dark-gray: #495057;
+    }
+
+    .btn-primary {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: white;
+        transition: background-color 0.2s ease, border-color 0.2s ease; 
+    }
+    .btn-primary:hover {
+        background-color: #002a50; 
+        border-color: #002a50;
+        color: white;
+    }
+
+    #directory-search:focus, #department-filter:focus {
+        border-color: var(--secondary-color);
+        box-shadow: 0 0 0 0.25rem rgba(121, 189, 232, 0.5);
+    }
+    
+    #department-filter {
+        cursor: pointer;
+    }
+
+    .staff-member {
+        display: none; 
+    }
+
+    .card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .staff-image {
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        object-position: top;
+        background-color: var(--light-gray);
+    }
+    
+    .card-title {
+        color: var(--primary-color);
+        font-weight: 700;
+    }
+
+    .card-text {
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .card-text strong {
+        font-weight: 600;
+        color: var(--primary-color);
+    }
+
+    .card-text a {
+        color: var(--secondary-color);
+        text-decoration: none;
+    }
+
+    .card-text a:hover {
+        text-decoration: underline;
+    }
+    
+    .page-link {
+        color: var(--primary-color);
+    }
+    .page-link:hover {
+        color: var(--primary-color);
+        border-color: var(--secondary-color);
+    }
+    .page-item.active .page-link {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: white;
+    }
+    .page-item.disabled .page-link {
+        color: #6c757d;
+    }
+
+</style>
+
+## Brains of the code - Making the page interactive
+<script>
+//<![CDATA[
+document.addEventListener('DOMContentLoaded', function() {
+    const directoryContainer = document.getElementById('faculty-directory-container');
+    const searchInput = document.getElementById('directory-search');
+    const departmentFilter = document.getElementById('department-filter');
+    const noResults = document.getElementById('no-results');
+    const paginationContainer = document.getElementById('pagination');
+    const staffMembers = Array.from(document.querySelectorAll('.staff-member'));
+    const placeholderImage = '$!placeholderImageUrl';
+    
+    const itemsPerPage = 12;
+    let currentPage = 1;
+    let filteredMembers = staffMembers;
+    let isInitialLoad = true;
+
+    // Cache buster - Forces to download new image (Fix inconsistent image loading issue)
+    function loadStaffImages() {
+        const timestamp = Date.now();
+        document.querySelectorAll('.staff-image').forEach(img => {
+            const sourceUrl = img.dataset.src;
+            if (sourceUrl) {
+                img.src = sourceUrl.split('?')[0] + '?v=' + timestamp;
+            }
+        });
+    }
+    
+    // Looks at all staff's department attribute and puts them in a set for the dropdown filter
+    function populateDepartments() {
+        const departments = new Set();
+        staffMembers.forEach(member => {
+            const dept = member.dataset.department;
+            if (dept) departments.add(dept);
+        });
+        const sortedDepartments = Array.from(departments).sort((a, b) => a.localeCompare(b));
+        sortedDepartments.forEach(dept => {
+            const option = document.createElement('option');
+            option.value = dept;
+            // Capitalize first letter for display
+            option.textContent = dept.charAt(0).toUpperCase() + dept.slice(1);
+            departmentFilter.appendChild(option);
+        });
+    }
+
+    // Applies the filters that you applied (Search + Dropdown)
+    function applyFilters() {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        const selectedDept = departmentFilter.value;
+        filteredMembers = staffMembers.filter(member => {
+            const name = member.dataset.name || '';
+            const position = member.dataset.position || '';
+            const department = member.dataset.department || '';
+            const matchesSearch = name.includes(searchTerm) || position.includes(searchTerm) || department.includes(searchTerm);
+            const matchesDept = selectedDept === 'all' || department === selectedDept;
+            return matchesSearch && matchesDept;
+        });
+        goToPage(1);
+    }
+    
+    function goToPage(pageNum) {
+        currentPage = pageNum;
+        renderPage();
+        if (!isInitialLoad) {
+            directoryContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+    
+    // Starts with display=none (Hidden) for all staff cards - Applies display = block to make them visible as needed
+    function renderPage() {
+        staffMembers.forEach(member => member.style.display = 'none');
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        filteredMembers.slice(startIndex, endIndex).forEach(member => {
+            member.style.display = 'block';
+        });
+        updateNoResults();
+        setupPagination();
+    }
+
+    // Calculates and sets up pagination
+    function setupPagination() {
+        const totalPages = Math.max(1, Math.ceil(filteredMembers.length / itemsPerPage));
+        paginationContainer.innerHTML = '';
+
+        if (totalPages <= 1) {
+            paginationContainer.parentElement.style.display = 'none';
+            return;
+        }
+        paginationContainer.parentElement.style.display = 'flex';
+
+        const createPageItem = (content, label, pageNum) => {
+            const li = document.createElement('li');
+            li.className = 'page-item';
+            
+            const a = document.createElement('a');
+            a.className = 'page-link';
+            a.innerHTML = content;
+            a.href = '#';
+            a.setAttribute('aria-label', label);
+            
+            a.addEventListener('click', (e) => {
+                e.preventDefault();
+                goToPage(pageNum);
+            });
+            
+            li.appendChild(a);
+            return li;
+        };
+
+        const createDisabledItem = (content, label) => {
+            const li = document.createElement('li');
+            li.className = 'page-item disabled';
+            li.innerHTML = `<span class="page-link" aria-label="${label}">${content}</span>`;
+            return li;
+        };
+        
+        const createActiveItem = (pageNum) => {
+            const li = document.createElement('li');
+            li.className = 'page-item active';
+            li.setAttribute('aria-current', 'page');
+            li.innerHTML = `<span class="page-link">${pageNum}</span>`;
+            return li;
+        };
+        
+        const createEllipsisItem = () => {
+             const li = document.createElement('li');
+             li.className = 'page-item disabled';
+             li.innerHTML = `<span class="page-link">...</span>`;
+             return li;
+        };
+
+
+        // Previous Button
+        if (currentPage > 1) {
+            paginationContainer.appendChild(createPageItem('&laquo;', 'Previous page', currentPage - 1));
+        } else {
+            paginationContainer.appendChild(createDisabledItem('&laquo;', 'Previous page'));
+        }
+
+        // Page numbers
+        if (totalPages <= 7) {
+            for (let i = 1; i <= totalPages; i++) {
+                if(i === currentPage) {
+                     paginationContainer.appendChild(createActiveItem(i));
+                } else {
+                     paginationContainer.appendChild(createPageItem(i, `Page ${i}`, i));
+                }
+            }
+        } else {
+            paginationContainer.appendChild(currentPage === 1 ? createActiveItem(1) : createPageItem(1, `Page 1`, 1));
+
+            if (currentPage > 3) {
+                 paginationContainer.appendChild(createEllipsisItem());
+            }
+            
+            let start = Math.max(2, currentPage - 1);
+            let end = Math.min(totalPages - 1, currentPage + 1);
+
+            if (currentPage <= 2) end = 3;
+            if (currentPage >= totalPages - 1) start = totalPages - 2;
+
+            for (let i = start; i <= end; i++) {
+                if(i === currentPage) {
+                     paginationContainer.appendChild(createActiveItem(i));
+                } else {
+                     paginationContainer.appendChild(createPageItem(i, `Page ${i}`, i));
+                }
+            }
+
+            if (currentPage < totalPages - 2) {
+                 paginationContainer.appendChild(createEllipsisItem());
+            }
+
+            paginationContainer.appendChild(currentPage === totalPages ? createActiveItem(totalPages) : createPageItem(totalPages, `Page ${totalPages}`, totalPages));
+        }
+
+        // Next Button
+        if (currentPage < totalPages) {
+            paginationContainer.appendChild(createPageItem('&raquo;', 'Next page', currentPage + 1));
+        } else {
+            paginationContainer.appendChild(createDisabledItem('&raquo;', 'Next page'));
+        }
+    }
+
+
+    function updateNoResults() {
+        noResults.style.display = filteredMembers.length === 0 ? 'block' : 'none';
+    }
+    
+    // If image doesn't exist, replaces with placeholder image (2nd Checkpoint for fixing the image incase of any error)
+    function handleImageErrors() {
+        document.querySelectorAll('.staff-image').forEach(img => {
+            img.addEventListener('error', function() {
+                if (this.src !== placeholderImage) {
+                   this.src = placeholderImage;
+                }
+            });
+        });
+    }
+
+    // Initial Execution
+    populateDepartments();
+    applyFilters();
+    loadStaffImages();
+    handleImageErrors();    
+    isInitialLoad = false;
+
+    // Event Listeners - For the search and filter (Helps with instant filtering)
+    searchInput.addEventListener('input', applyFilters);
+    departmentFilter.addEventListener('change', applyFilters);
+    
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(setupPagination, 150);
+    });
+});
+//]]>
+</script>
